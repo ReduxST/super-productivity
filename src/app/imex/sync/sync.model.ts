@@ -10,6 +10,7 @@ import { SimpleCounterState } from '../../features/simple-counter/simple-counter
 import { ProjectArchive } from '../../features/project/project-archive.model';
 import { LegacySyncProvider } from './legacy-sync-provider.model';
 import { ProjectState } from '../../features/project/project.model';
+import { TaskTemplateState } from '../../features/task-template/task-template.model';
 import { NoteState } from '../../features/note/note.model';
 import { PlannerState } from '../../features/planner/store/planner.reducer';
 import { IssueProviderState } from '../../features/issue/issue.model';
@@ -18,6 +19,7 @@ import { MenuTreeState } from '../../features/menu-tree/store/menu-tree.model';
 
 export interface AppBaseWithoutLastSyncModelChange {
   project: ProjectState;
+  taskTemplate: TaskTemplateState;
   menuTree: MenuTreeState;
   globalConfig: GlobalConfigState;
   reminders: Reminder[];

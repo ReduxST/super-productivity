@@ -4,6 +4,7 @@ import { RootState } from '../../root-state';
 import { TaskSharedActions } from '../task-shared.actions';
 import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
 import { TAG_FEATURE_NAME } from '../../../features/tag/store/tag.reducer';
+import { TASK_TEMPLATE_FEATURE_NAME } from '../../../features/task-template/store/task-template.reducer';
 import {
   TASK_FEATURE_NAME,
   taskAdapter,
@@ -15,9 +16,11 @@ import {
   ActionHandlerMap,
   getProject,
   getTag,
+  getTaskTemplate,
   removeTasksFromList,
   updateProject,
   updateTags,
+  updateTaskTemplate,
 } from './task-shared-helpers';
 
 // =============================================================================
@@ -34,16 +37,27 @@ const handleMoveToOtherProject = (
 
   let updatedState = state;
 
-  // Remove tasks from current project if it exists
-  if (currentProjectId && state[PROJECT_FEATURE_NAME].entities[currentProjectId]) {
-    const currentProject = getProject(state, currentProjectId);
-    updatedState = updateProject(updatedState, currentProjectId, {
-      taskIds: removeTasksFromList(currentProject.taskIds, allTaskIds),
-      backlogTaskIds: removeTasksFromList(currentProject.backlogTaskIds, allTaskIds),
-    });
+  // Check if current or target is a template
+  const isCurrentTemplate = state[TASK_TEMPLATE_FEATURE_NAME].entities[currentProjectId];
+  const isTargetTemplate = state[TASK_TEMPLATE_FEATURE_NAME].entities[targetProjectId];
+
+  // Remove tasks from current project/template if it exists
+  if (currentProjectId) {
+    if (state[PROJECT_FEATURE_NAME].entities[currentProjectId]) {
+      const currentProject = getProject(state, currentProjectId);
+      updatedState = updateProject(updatedState, currentProjectId, {
+        taskIds: removeTasksFromList(currentProject.taskIds, allTaskIds),
+        backlogTaskIds: removeTasksFromList(currentProject.backlogTaskIds, allTaskIds),
+      });
+    } else if (isCurrentTemplate) {
+      const currentTemplate = getTaskTemplate(state, currentProjectId);
+      updatedState = updateTaskTemplate(updatedState, currentProjectId, {
+        taskIds: removeTasksFromList(currentTemplate.taskIds, allTaskIds),
+      });
+    }
   }
 
-  // Add tasks to target project
+  // Add tasks to target project/template
   if (state[PROJECT_FEATURE_NAME].entities[targetProjectId]) {
     const targetProject = getProject(updatedState, targetProjectId);
     // Only add the parent task to the task list, not subtasks
@@ -51,13 +65,20 @@ const handleMoveToOtherProject = (
     updatedState = updateProject(updatedState, targetProjectId, {
       taskIds: unique([...targetProject.taskIds, task.id]),
     });
+  } else if (isTargetTemplate) {
+    const targetTemplate = getTaskTemplate(updatedState, targetProjectId);
+    updatedState = updateTaskTemplate(updatedState, targetProjectId, {
+      taskIds: unique([...targetTemplate.taskIds, task.id]),
+    });
   }
 
-  // Update all tasks with new projectId
+  // Update all tasks with new projectId and isTemplate flag
   const taskUpdates: Update<Task>[] = allTaskIds.map((id) => ({
     id,
     changes: {
       projectId: targetProjectId,
+      // Set isTemplate: true when moving TO a template, false/undefined when moving FROM a template
+      ...(isTargetTemplate ? { isTemplate: true } : { isTemplate: undefined }),
     },
   }));
 

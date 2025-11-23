@@ -93,6 +93,10 @@ export interface TaskCopy
   hasPlannedTime?: boolean;
   attachments: TaskAttachment[];
 
+  // Template task flag - when true, this task is a template and should not be completed directly
+  // Instead, copies should be created when scheduling
+  isTemplate?: boolean;
+
   // Ensure type compatibility for internal fields
   modified?: number;
   doneOn?: number;

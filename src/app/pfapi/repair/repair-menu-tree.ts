@@ -16,16 +16,17 @@ export const repairMenuTree = (
   menuTree: MenuTreeState,
   validProjectIds: Set<string>,
   validTagIds: Set<string>,
+  validTaskTemplateIds?: Set<string>,
 ): MenuTreeState => {
   PFLog.log('Repairing menuTree - removing orphaned references');
 
   /**
-   * Recursively filters tree nodes, removing orphaned project/tag references
+   * Recursively filters tree nodes, removing orphaned project/tag/template references
    * and empty folders
    */
   const filterTreeNodes = (
     nodes: MenuTreeTreeNode[],
-    treeType: 'projectTree' | 'tagTree',
+    treeType: 'projectTree' | 'tagTree' | 'taskTemplateTree',
   ): MenuTreeTreeNode[] => {
     const filtered: MenuTreeTreeNode[] = [];
 
@@ -50,6 +51,18 @@ export const repairMenuTree = (
         } else {
           PFLog.log(`Removing orphaned tag reference ${node.id} from ${treeType}`);
         }
+      } else if (
+        treeType === 'taskTemplateTree' &&
+        node.k === MenuTreeKind.TASK_TEMPLATE
+      ) {
+        // Keep task template only if it exists
+        if (validTaskTemplateIds && validTaskTemplateIds.has(node.id)) {
+          filtered.push(node);
+        } else {
+          PFLog.log(
+            `Removing orphaned task template reference ${node.id} from ${treeType}`,
+          );
+        }
       } else {
         // kind mismatch or unknown
         PFLog.warn(`Removing invalid node from ${treeType}:`, node);
@@ -67,8 +80,15 @@ export const repairMenuTree = (
     ? filterTreeNodes(menuTree.tagTree, 'tagTree')
     : [];
 
+  const repairedTaskTemplateTree = Array.isArray(
+    (menuTree as any).taskTemplateTree,
+  )
+    ? filterTreeNodes((menuTree as any).taskTemplateTree, 'taskTemplateTree')
+    : [];
+
   return {
     projectTree: repairedProjectTree,
     tagTree: repairedTagTree,
+    taskTemplateTree: repairedTaskTemplateTree,
   };
 };

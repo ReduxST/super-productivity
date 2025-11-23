@@ -2,12 +2,17 @@ import { Update } from '@ngrx/entity';
 import { RootState } from '../../root-state';
 import { Tag } from '../../../features/tag/tag.model';
 import { Project } from '../../../features/project/project.model';
+import { TaskTemplate } from '../../../features/task-template/task-template.model';
 import { Task } from '../../../features/tasks/task.model';
 import {
   PROJECT_FEATURE_NAME,
   projectAdapter,
 } from '../../../features/project/store/project.reducer';
 import { TAG_FEATURE_NAME, tagAdapter } from '../../../features/tag/store/tag.reducer';
+import {
+  TASK_TEMPLATE_FEATURE_NAME,
+  taskTemplateAdapter,
+} from '../../../features/task-template/store/task-template.reducer';
 
 // =============================================================================
 // TYPES
@@ -35,6 +40,18 @@ export const updateProject = (
   ),
 });
 
+export const updateTaskTemplate = (
+  state: RootState,
+  templateId: string,
+  changes: Partial<TaskTemplate>,
+): RootState => ({
+  ...state,
+  [TASK_TEMPLATE_FEATURE_NAME]: taskTemplateAdapter.updateOne(
+    { id: templateId, changes },
+    state[TASK_TEMPLATE_FEATURE_NAME],
+  ),
+});
+
 export const updateTags = (state: RootState, updates: Update<Tag>[]): RootState => ({
   ...state,
   [TAG_FEATURE_NAME]: tagAdapter.updateMany(updates, state[TAG_FEATURE_NAME]),
@@ -49,6 +66,9 @@ export const getTag = (state: RootState, tagId: string): Tag =>
 
 export const getProject = (state: RootState, projectId: string): Project =>
   state[PROJECT_FEATURE_NAME].entities[projectId] as Project;
+
+export const getTaskTemplate = (state: RootState, templateId: string): TaskTemplate =>
+  state[TASK_TEMPLATE_FEATURE_NAME].entities[templateId] as TaskTemplate;
 
 // =============================================================================
 // LIST MANIPULATION HELPERS

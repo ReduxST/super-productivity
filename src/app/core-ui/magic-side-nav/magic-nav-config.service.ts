@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { WorkContextType } from '../../features/work-context/work-context.model';
 import { WorkContextService } from '../../features/work-context/work-context.service';
 import { TagService } from '../../features/tag/tag.service';
+import { TaskTemplateService } from '../../features/task-template/task-template.service';
 import { ShepherdService } from '../../features/shepherd/shepherd.service';
 import { TourId } from '../../features/shepherd/shepherd-steps.const';
 import { T } from '../../t.const';
@@ -21,6 +22,7 @@ import {
   selectAllProjectsExceptInbox,
   selectUnarchivedVisibleProjects,
 } from '../../features/project/store/project.selectors';
+import { selectUnarchivedVisibleTaskTemplates } from '../../features/task-template/store/task-template.selectors';
 import { toggleHideFromMenu } from '../../features/project/store/project.actions';
 import { NavConfig, NavItem } from './magic-side-nav.model';
 import { PluginBridgeService } from '../../plugins/plugin-bridge.service';
@@ -38,6 +40,7 @@ import {
 export class MagicNavConfigService {
   private readonly _workContextService = inject(WorkContextService);
   private readonly _tagService = inject(TagService);
+  private readonly _taskTemplateService = inject(TaskTemplateService);
   private readonly _shepherdService = inject(ShepherdService);
   private readonly _matDialog = inject(MatDialog);
   private readonly _store = inject(Store);
@@ -50,6 +53,9 @@ export class MagicNavConfigService {
     lsGetBoolean(LS.IS_PROJECT_LIST_EXPANDED, true),
   );
   private readonly _isTagsExpanded = signal(lsGetBoolean(LS.IS_TAG_LIST_EXPANDED, true));
+  private readonly _isTaskTemplatesExpanded = signal(
+    lsGetBoolean(LS.IS_TASK_TEMPLATE_LIST_EXPANDED, true),
+  );
 
   // Data signals
   private readonly _mainWorkContext = toSignal(
@@ -71,11 +77,18 @@ export class MagicNavConfigService {
   private readonly _tags = toSignal(this._tagService.tagsNoMyDayAndNoList$, {
     initialValue: [],
   });
+  private readonly _visibleTaskTemplates = toSignal(
+    this._store.select(selectUnarchivedVisibleTaskTemplates),
+    { initialValue: [] },
+  );
   private readonly _projectNavTree = computed<MenuTreeViewNode[]>(() =>
     this._menuTreeService.buildProjectViewTree(this._visibleProjects()),
   );
   private readonly _tagNavTree = computed<MenuTreeViewNode[]>(() =>
     this._menuTreeService.buildTagViewTree(this._tags()),
+  );
+  private readonly _taskTemplateNavTree = computed<MenuTreeViewNode[]>(() =>
+    this._menuTreeService.buildTaskTemplateViewTree(this._visibleTaskTemplates()),
   );
   private readonly _pluginMenuEntries = this._pluginBridge.menuEntries;
 
@@ -93,6 +106,14 @@ export class MagicNavConfigService {
       const tags = this._tags();
       if (tags.length && !this._menuTreeService.hasTagTree()) {
         this._menuTreeService.initializeTagTree(tags);
+      }
+    });
+
+    // TODO these should probably live in the _menuTreeService
+    effect(() => {
+      const taskTemplates = this._visibleTaskTemplates();
+      if (taskTemplates.length && !this._menuTreeService.hasTaskTemplateTree()) {
+        this._menuTreeService.initializeTaskTemplateTree(taskTemplates);
       }
     });
   }
@@ -200,6 +221,37 @@ export class MagicNavConfigService {
             icon: 'add',
             tooltip: T.MH.CREATE_TAG,
             action: () => this._createNewTag(),
+          },
+        ],
+      },
+
+      // Task Templates Section
+      {
+        type: 'tree',
+        id: 'task-templates',
+        label: T.MH.TASK_TEMPLATES,
+        icon: 'expand_more',
+        treeKind: MenuTreeKind.TASK_TEMPLATE,
+        tree:
+          this._taskTemplateNavTree().length > 0
+            ? this._taskTemplateNavTree()
+            : this._visibleTaskTemplates().map((taskTemplate) => ({
+                k: MenuTreeKind.TASK_TEMPLATE,
+                taskTemplate,
+              })),
+        action: () => this._toggleTaskTemplatesExpanded(),
+        additionalButtons: [
+          {
+            id: 'add-task-template-folder',
+            icon: 'create_new_folder',
+            tooltip: T.F.TASK_TEMPLATE_FOLDER.TOOLTIP_CREATE,
+            action: () => this._openCreateTaskTemplateFolder(),
+          },
+          {
+            id: 'add-task-template',
+            icon: 'add',
+            tooltip: T.MH.CREATE_TASK_TEMPLATE,
+            action: () => this._openCreateTaskTemplate(),
           },
         ],
       },
@@ -413,6 +465,12 @@ export class MagicNavConfigService {
     lsSetItem(LS.IS_TAG_LIST_EXPANDED, newState);
   }
 
+  private _toggleTaskTemplatesExpanded(): void {
+    const newState = !this._isTaskTemplatesExpanded();
+    this._isTaskTemplatesExpanded.set(newState);
+    lsSetItem(LS.IS_TASK_TEMPLATE_LIST_EXPANDED, newState);
+  }
+
   // Simple action handlers
   private _openCreateProject(): void {
     this._matDialog.open(DialogCreateProjectComponent, { restoreFocus: true });
@@ -473,6 +531,50 @@ export class MagicNavConfigService {
             color: result.color,
           });
         }
+      });
+  }
+
+  private _openCreateTaskTemplate(): void {
+    this._matDialog
+      .open(DialogPromptComponent, {
+        restoreFocus: true,
+        data: {
+          placeholder: 'Template title',
+        },
+      })
+      .afterClosed()
+      .subscribe((title) => {
+        if (!title) {
+          return;
+        }
+        const trimmed = title.trim();
+        if (!trimmed) {
+          return;
+        }
+        this._taskTemplateService.add({
+          title: trimmed,
+        });
+      });
+  }
+
+  private _openCreateTaskTemplateFolder(): void {
+    this._matDialog
+      .open(DialogPromptComponent, {
+        restoreFocus: true,
+        data: {
+          placeholder: T.F.TASK_TEMPLATE_FOLDER.DIALOG.NAME_PLACEHOLDER,
+        },
+      })
+      .afterClosed()
+      .subscribe((title) => {
+        if (!title) {
+          return;
+        }
+        const trimmed = title.trim();
+        if (!trimmed) {
+          return;
+        }
+        this._menuTreeService.createTaskTemplateFolder(trimmed);
       });
   }
 

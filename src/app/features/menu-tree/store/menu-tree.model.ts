@@ -1,20 +1,24 @@
 import { Project } from '../../project/project.model';
 import { Tag } from '../../tag/tag.model';
+import { TaskTemplate } from '../../task-template/task-template.model';
 
 export enum MenuTreeKind {
   FOLDER = 'f',
   PROJECT = 'p',
   TAG = 't',
+  TASK_TEMPLATE = 'tt',
 }
 
 export type MenuTreeNodeKind =
   | MenuTreeKind.FOLDER
   | MenuTreeKind.PROJECT
-  | MenuTreeKind.TAG;
+  | MenuTreeKind.TAG
+  | MenuTreeKind.TASK_TEMPLATE;
 
 export interface MenuTreeState {
   projectTree: MenuTreeTreeNode[];
   tagTree: MenuTreeTreeNode[];
+  taskTemplateTree: MenuTreeTreeNode[];
 }
 
 interface MenuTreeBaseNode {
@@ -30,6 +34,10 @@ export interface MenuTreeTagNode extends MenuTreeBaseNode {
   k: MenuTreeKind.TAG;
 }
 
+export interface MenuTreeTaskTemplateNode extends MenuTreeBaseNode {
+  k: MenuTreeKind.TASK_TEMPLATE;
+}
+
 export interface MenuTreeFolderNode extends MenuTreeBaseNode {
   k: MenuTreeKind.FOLDER;
   children: MenuTreeTreeNode[];
@@ -37,7 +45,11 @@ export interface MenuTreeFolderNode extends MenuTreeBaseNode {
   isExpanded?: boolean;
 }
 
-export type MenuTreeTreeNode = MenuTreeFolderNode | MenuTreeProjectNode | MenuTreeTagNode;
+export type MenuTreeTreeNode =
+  | MenuTreeFolderNode
+  | MenuTreeProjectNode
+  | MenuTreeTagNode
+  | MenuTreeTaskTemplateNode;
 
 // -----------------------------------------------------------
 // View model used by the navigation to render tree nodes with hydrated data
@@ -45,7 +57,8 @@ export type MenuTreeTreeNode = MenuTreeFolderNode | MenuTreeProjectNode | MenuTr
 export type MenuTreeViewNode =
   | MenuTreeViewFolderNode
   | MenuTreeViewProjectNode
-  | MenuTreeViewTagNode;
+  | MenuTreeViewTagNode
+  | MenuTreeViewTaskTemplateNode;
 
 export interface MenuTreeViewFolderNode {
   k: MenuTreeKind.FOLDER;
@@ -63,4 +76,9 @@ export interface MenuTreeViewProjectNode {
 export interface MenuTreeViewTagNode {
   k: MenuTreeKind.TAG;
   tag: Tag;
+}
+
+export interface MenuTreeViewTaskTemplateNode {
+  k: MenuTreeKind.TASK_TEMPLATE;
+  taskTemplate: TaskTemplate;
 }

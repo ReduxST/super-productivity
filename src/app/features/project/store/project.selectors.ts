@@ -3,6 +3,7 @@ import { createFeatureSelector, createSelector } from '@ngrx/store';
 import { exists } from '../../../util/exists';
 import { PROJECT_FEATURE_NAME, projectAdapter } from './project.reducer';
 import { INBOX_PROJECT } from '../project.const';
+import { selectTaskTemplateFeatureState } from '../../task-template/store/task-template.selectors';
 
 export const selectProjectFeatureState =
   createFeatureSelector<ProjectState>(PROJECT_FEATURE_NAME);
@@ -49,15 +50,40 @@ export const selectAllProjectColorsAndTitles = createSelector(
 // -----------------
 export const selectProjectById = createSelector(
   selectProjectFeatureState,
-  (state: ProjectState, props: { id: string }): Project => {
+  selectTaskTemplateFeatureState,
+  (state: ProjectState, templateState, props: { id: string }): Project => {
     const p = state.entities[props.id];
     if (!props.id) {
       throw new Error(`No project id given – ${props.id}`);
     }
-    if (!p) {
-      throw new Error(`Project ${props.id} not found`);
+    if (p) {
+      return p;
     }
-    return p;
+
+    // Check if this is a template ID - if so, create a virtual project
+    const template = templateState.entities[props.id];
+    if (template) {
+      // Return template as a virtual project for task storage purposes
+      return {
+        id: template.id,
+        title: template.title,
+        icon: template.icon,
+        theme: template.theme,
+        taskIds: template.taskIds,
+        backlogTaskIds: [],
+        noteIds: [],
+        advancedCfg: template.advancedCfg,
+        isArchived: false,
+        isHiddenFromMenu: template.isHiddenFromMenu || false,
+        workStart: undefined,
+        workEnd: undefined,
+        breakNr: 0,
+        breakTime: 0,
+        created: Date.now(),
+      } as Project;
+    }
+
+    throw new Error(`Project ${props.id} not found`);
   },
 );
 

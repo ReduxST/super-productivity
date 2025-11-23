@@ -39,6 +39,11 @@ import {
 } from '../features/project/store/project.reducer';
 import { ProjectEffects } from '../features/project/store/project.effects';
 import {
+  TASK_TEMPLATE_FEATURE_NAME,
+  taskTemplateReducer,
+} from '../features/task-template/store/task-template.reducer';
+import { TaskTemplateEffects } from '../features/task-template/store/task-template.effects';
+import {
   menuTreeFeatureKey,
   menuTreeReducer,
 } from '../features/menu-tree/store/menu-tree.reducer';
@@ -125,6 +130,9 @@ import { PluginHooksEffects } from '../plugins/plugin-hooks.effects';
 
     StoreModule.forFeature(PROJECT_FEATURE_NAME, projectReducer),
     EffectsModule.forFeature([ProjectEffects]),
+
+    StoreModule.forFeature(TASK_TEMPLATE_FEATURE_NAME, taskTemplateReducer),
+    EffectsModule.forFeature([TaskTemplateEffects]),
 
     StoreModule.forFeature(menuTreeFeatureKey, menuTreeReducer),
 

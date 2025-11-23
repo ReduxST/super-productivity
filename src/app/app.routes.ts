@@ -5,6 +5,7 @@ import {
   FocusOverlayOpenGuard,
   ValidProjectIdGuard,
   ValidTagIdGuard,
+  ValidTaskTemplateIdGuard,
 } from './app.guard';
 
 import { TODAY_TAG } from './features/tag/tag.const';
@@ -186,6 +187,16 @@ export const APP_ROUTES: Routes = [
       ),
     data: { page: 'daily-summary' },
     canActivate: [ValidProjectIdGuard, FocusOverlayOpenGuard],
+  },
+
+  {
+    path: 'task-template/:id/tasks',
+    loadComponent: () =>
+      import('./pages/task-template-page/task-template-page.component').then(
+        (m) => m.TaskTemplatePageComponent,
+      ),
+    data: { page: 'task-template-tasks' },
+    canActivate: [ValidTaskTemplateIdGuard, FocusOverlayOpenGuard],
   },
   {
     path: 'active/:subPageType',

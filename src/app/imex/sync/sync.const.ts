@@ -1,4 +1,5 @@
 import { initialProjectState } from '../../features/project/store/project.reducer';
+import { initialTaskTemplateState } from '../../features/task-template/store/task-template.reducer';
 import { initialTaskState } from '../../features/tasks/store/task.reducer';
 import { initialTagState } from '../../features/tag/store/tag.reducer';
 import { initialSimpleCounterState } from '../../features/simple-counter/store/simple-counter.reducer';
@@ -27,6 +28,7 @@ export const SYNC_MIN_INTERVAL = 5000;
 
 export const DEFAULT_APP_BASE_DATA: AppBaseData = {
   project: initialProjectState,
+  taskTemplate: initialTaskTemplateState,
   menuTree: menuTreeInitialState,
   archivedProjects: {},
   globalConfig: initialGlobalConfigState,

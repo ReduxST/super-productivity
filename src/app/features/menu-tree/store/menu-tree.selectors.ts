@@ -14,3 +14,8 @@ export const selectMenuTreeTagTree = createSelector(
   selectMenuTreeState,
   (state) => state.tagTree,
 );
+
+export const selectMenuTreeTaskTemplateTree = createSelector(
+  selectMenuTreeState,
+  (state) => state.taskTemplateTree,
+);

@@ -11,6 +11,7 @@ import { catchError, concatMap, map, switchMap, take } from 'rxjs/operators';
 import { WorkContextType } from './features/work-context/work-context.model';
 import { TagService } from './features/tag/tag.service';
 import { ProjectService } from './features/project/project.service';
+import { TaskTemplateService } from './features/task-template/task-template.service';
 import { Store } from '@ngrx/store';
 import { selectIsOverlayShown } from './features/focus-mode/store/focus-mode.selectors';
 import { DataInitStateService } from './core/data-init/data-init-state.service';
@@ -83,6 +84,24 @@ export class ValidProjectIdGuard {
       concatMap(() => this._projectService.getByIdOnce$(id)),
       catchError(() => of(false)),
       map((project) => !!project),
+    );
+  }
+}
+
+@Injectable({ providedIn: 'root' })
+export class ValidTaskTemplateIdGuard {
+  private _taskTemplateService = inject(TaskTemplateService);
+  private _dataInitStateService = inject(DataInitStateService);
+
+  canActivate(
+    next: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot,
+  ): Observable<boolean> {
+    const { id } = next.params;
+    return this._dataInitStateService.isAllDataLoadedInitially$.pipe(
+      concatMap(() => this._taskTemplateService.getByIdOnce$(id)),
+      catchError(() => of(false)),
+      map((taskTemplate) => !!taskTemplate),
     );
   }
 }

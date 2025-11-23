@@ -93,6 +93,9 @@ import { GlobalConfigService } from '../config/global-config.service';
 import { TaskLog } from '../../core/log';
 import { devError } from '../../util/dev-error';
 import { DEFAULT_GLOBAL_CONFIG } from '../config/default-global-config.const';
+import { SnackService } from '../../core/snack/snack.service';
+import { T } from '../../t.const';
+import { DatePipe } from '@angular/common';
 
 @Injectable({
   providedIn: 'root',
@@ -107,6 +110,8 @@ export class TaskService {
   private readonly _archiveService = inject(ArchiveService);
   private readonly _taskArchiveService = inject(TaskArchiveService);
   private readonly _globalConfigService = inject(GlobalConfigService);
+  private readonly _snackService = inject(SnackService);
+  private readonly _datePipe = inject(DatePipe);
 
   currentTaskId$: Observable<string | null> = this._store.pipe(
     select(selectCurrentTaskId),
@@ -317,8 +322,8 @@ export class TaskService {
       task,
       due,
       remindCfg ??
-        this._globalConfigService.cfg()?.reminder.defaultTaskRemindOption ??
-        DEFAULT_GLOBAL_CONFIG.reminder.defaultTaskRemindOption!,
+      this._globalConfigService.cfg()?.reminder.defaultTaskRemindOption ??
+      DEFAULT_GLOBAL_CONFIG.reminder.defaultTaskRemindOption!,
     );
     return id;
   }
@@ -818,6 +823,47 @@ export class TaskService {
     remindCfg: TaskReminderOptionId,
     isMoveToBacklog: boolean = false,
   ): void {
+    // If this is a template task, create a real task instance from it
+    if (task.isTemplate === true) {
+      // Create a new task from the template
+      const { id, ...taskProps } = task;
+      const taskCopy: Partial<Task> = {
+        ...taskProps,
+        isTemplate: false, // Make it a real task, not a template
+        projectId:
+          this._globalConfigService.cfg()?.misc.defaultProjectId || INBOX_PROJECT.id,
+        tagIds: task.tagIds || [],
+        created: Date.now(),
+        dueWithTime: due,
+        hasPlannedTime: true,
+      };
+
+      // Add the new task instance
+      const newTaskId = this.add(task.title, isMoveToBacklog, taskCopy, false);
+
+      // Schedule the new task instance (not the template)
+      this.getByIdOnce$(newTaskId)
+        .pipe(first())
+        .subscribe((newTask) => {
+          this._store.dispatch(
+            TaskSharedActions.scheduleTaskWithTime({
+              task: newTask,
+              dueWithTime: due,
+              remindAt: remindOptionToMilliseconds(due, remindCfg),
+              isMoveToBacklog,
+            }),
+          );
+          this._snackService.open({
+            type: 'SUCCESS',
+            msg: T.F.PLANNER.S.TASK_PLANNED_FOR,
+            translateParams: { date: this._datePipe.transform(due, 'shortDate') || '' },
+            ico: 'schedule',
+          });
+        });
+      return;
+    }
+
+    // For normal tasks, schedule as usual
     this._store.dispatch(
       TaskSharedActions.scheduleTaskWithTime({
         task,
@@ -1058,14 +1104,14 @@ export class TaskService {
 
         return archiveTaskWithSameIssue
           ? {
-              task: archiveTaskWithSameIssue as Task,
-              subTasks: archiveTaskWithSameIssue.subTaskIds
-                ? (archiveTaskWithSameIssue.subTaskIds.map(
-                    (id) => archiveTaskState.entities[id],
-                  ) as Task[])
-                : null,
-              isFromArchive: true,
-            }
+            task: archiveTaskWithSameIssue as Task,
+            subTasks: archiveTaskWithSameIssue.subTaskIds
+              ? (archiveTaskWithSameIssue.subTaskIds.map(
+                (id) => archiveTaskState.entities[id],
+              ) as Task[])
+              : null,
+            isFromArchive: true,
+          }
           : null;
       }
       return null;
@@ -1093,21 +1139,21 @@ export class TaskService {
       ...(workContextType === WorkContextType.PROJECT
         ? { projectId: workContextId }
         : {
-            projectId:
-              this._globalConfigService.cfg()?.misc.defaultProjectId || INBOX_PROJECT.id,
-          }),
+          projectId:
+            this._globalConfigService.cfg()?.misc.defaultProjectId || INBOX_PROJECT.id,
+        }),
 
       tagIds:
         workContextType === WorkContextType.TAG &&
-        !additional.parentId &&
-        workContextId !== TODAY_TAG.id
+          !additional.parentId &&
+          workContextId !== TODAY_TAG.id
           ? [workContextId]
           : [],
 
       ...(workContextId === TODAY_TAG.id &&
-      !additional.parentId &&
-      !additional.dueWithTime &&
-      !('dueDay' in additional)
+        !additional.parentId &&
+        !additional.dueWithTime &&
+        !('dueDay' in additional)
         ? { dueDay: getDbDateStr() }
         : {}),
 

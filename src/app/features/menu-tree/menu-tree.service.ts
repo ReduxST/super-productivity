@@ -4,24 +4,29 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { Project } from '../project/project.model';
 import { Tag } from '../tag/tag.model';
+import { TaskTemplate } from '../task-template/task-template.model';
 import {
   MenuTreeFolderNode,
   MenuTreeKind,
   MenuTreeProjectNode,
   MenuTreeTagNode,
+  MenuTreeTaskTemplateNode,
   MenuTreeTreeNode,
   MenuTreeViewFolderNode,
   MenuTreeViewNode,
   MenuTreeViewProjectNode,
   MenuTreeViewTagNode,
+  MenuTreeViewTaskTemplateNode,
 } from './store/menu-tree.model';
 import {
   selectMenuTreeProjectTree,
   selectMenuTreeTagTree,
+  selectMenuTreeTaskTemplateTree,
 } from './store/menu-tree.selectors';
 import {
   updateProjectTree,
   updateTagTree,
+  updateTaskTemplateTree,
   deleteFolder,
   updateFolder,
 } from './store/menu-tree.actions';
@@ -39,9 +44,16 @@ export class MenuTreeService {
   private readonly _tagTree = toSignal(this._store.select(selectMenuTreeTagTree), {
     initialValue: [] as MenuTreeTreeNode[],
   });
+  private readonly _taskTemplateTree = toSignal(
+    this._store.select(selectMenuTreeTaskTemplateTree),
+    {
+      initialValue: [] as MenuTreeTreeNode[],
+    },
+  );
 
   readonly projectTree = computed(() => this._projectTree());
   readonly tagTree = computed(() => this._tagTree());
+  readonly taskTemplateTree = computed(() => this._taskTemplateTree());
 
   readonly projectFolders$ = this._store
     .select(selectMenuTreeProjectTree)
@@ -53,6 +65,10 @@ export class MenuTreeService {
 
   hasTagTree(): boolean {
     return this.tagTree().length > 0;
+  }
+
+  hasTaskTemplateTree(): boolean {
+    return this.taskTemplateTree().length > 0;
   }
 
   initializeProjectTree(projects: Project[]): void {
@@ -71,6 +87,14 @@ export class MenuTreeService {
       tagId: tag.id,
     }));
     this.setTagTree(tree);
+  }
+
+  initializeTaskTemplateTree(taskTemplates: TaskTemplate[]): void {
+    const tree = taskTemplates.map<MenuTreeTaskTemplateNode>((taskTemplate) => ({
+      k: MenuTreeKind.TASK_TEMPLATE,
+      id: taskTemplate.id,
+    }));
+    this.setTaskTemplateTree(tree);
   }
 
   buildProjectViewTree(projects: Project[]): MenuTreeViewNode[] {
@@ -99,12 +123,29 @@ export class MenuTreeService {
     });
   }
 
+  buildTaskTemplateViewTree(taskTemplates: TaskTemplate[]): MenuTreeViewNode[] {
+    return this._buildViewTree({
+      storedTree: this.taskTemplateTree(),
+      items: taskTemplates,
+      getId: (taskTemplate) => taskTemplate.id,
+      createViewNode: (taskTemplate): MenuTreeViewTaskTemplateNode => ({
+        k: MenuTreeKind.TASK_TEMPLATE,
+        taskTemplate,
+      }),
+      itemType: MenuTreeKind.TASK_TEMPLATE,
+    });
+  }
+
   setProjectTree(tree: MenuTreeTreeNode[]): void {
     this._store.dispatch(updateProjectTree({ tree }));
   }
 
   setTagTree(tree: MenuTreeTreeNode[]): void {
     this._store.dispatch(updateTagTree({ tree }));
+  }
+
+  setTaskTemplateTree(tree: MenuTreeTreeNode[]): void {
+    this._store.dispatch(updateTaskTemplateTree({ tree }));
   }
 
   persistProjectViewTree(viewNodes: MenuTreeViewNode[]): void {
@@ -115,6 +156,11 @@ export class MenuTreeService {
   persistTagViewTree(viewNodes: MenuTreeViewNode[]): void {
     const stored = this._viewToStoredTree(viewNodes, MenuTreeKind.TAG);
     this.setTagTree(stored);
+  }
+
+  persistTaskTemplateViewTree(viewNodes: MenuTreeViewNode[]): void {
+    const stored = this._viewToStoredTree(viewNodes, MenuTreeKind.TASK_TEMPLATE);
+    this.setTaskTemplateTree(stored);
   }
 
   createProjectFolder(name: string, parentFolderId?: string | null): void {
@@ -130,6 +176,14 @@ export class MenuTreeService {
       name,
       parentFolderId: parentFolderId ?? null,
       treeKind: MenuTreeKind.TAG,
+    });
+  }
+
+  createTaskTemplateFolder(name: string, parentFolderId?: string | null): void {
+    this._createFolder({
+      name,
+      parentFolderId: parentFolderId ?? null,
+      treeKind: MenuTreeKind.TASK_TEMPLATE,
     });
   }
 

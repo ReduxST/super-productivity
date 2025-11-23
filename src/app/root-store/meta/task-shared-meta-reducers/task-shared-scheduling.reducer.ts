@@ -30,7 +30,7 @@ const handleScheduleTaskWithTime = (
 ): RootState => {
   // Check if task already has the same dueWithTime
   const currentTask = state[TASK_FEATURE_NAME].entities[task.id] as Task;
-  if (!currentTask) {
+  if (!currentTask || currentTask.isTemplate) {
     return state;
   }
 
@@ -139,28 +139,35 @@ const handlePlanTasksForToday = (
   const today = getDbDateStr();
 
   // Filter out tasks that are already in today or whose parent is in today
+  // AND filter out template tasks
   const newTasksForToday = taskIds.filter((taskId) => {
+    const task = state[TASK_FEATURE_NAME].entities[taskId];
+    if (task?.isTemplate) return false;
+
     if (todayTag.taskIds.includes(taskId)) return false;
     const parentId = parentTaskMap[taskId];
     return !parentId || !todayTag.taskIds.includes(parentId);
   });
 
   // First, update the task entities with dueDay
-  const taskUpdates: Update<Task>[] = taskIds.map((taskId) => {
-    const task = state[TASK_FEATURE_NAME].entities[taskId] as Task;
+  const taskUpdates = taskIds
+    .map((taskId) => {
+      const task = state[TASK_FEATURE_NAME].entities[taskId] as Task;
+      if (task?.isTemplate) return null;
 
-    // Preserve dueWithTime if it matches today's date
-    // Only clear it if the task has a time scheduled for a different day
-    const shouldClearTime = task?.dueWithTime && !isToday(task.dueWithTime);
+      // Preserve dueWithTime if it matches today's date
+      // Only clear it if the task has a time scheduled for a different day
+      const shouldClearTime = task?.dueWithTime && !isToday(task.dueWithTime);
 
-    return {
-      id: taskId,
-      changes: {
-        dueDay: today,
-        ...(shouldClearTime ? { dueWithTime: undefined } : {}),
-      },
-    };
-  });
+      return {
+        id: taskId,
+        changes: {
+          dueDay: today,
+          ...(shouldClearTime ? { dueWithTime: undefined } : {}),
+        },
+      };
+    })
+    .filter((u) => !!u) as Update<Task>[];
 
   const updatedState = {
     ...state,

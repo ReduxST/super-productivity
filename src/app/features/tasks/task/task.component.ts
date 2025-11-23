@@ -559,6 +559,11 @@ export class TaskComponent implements OnDestroy, AfterViewInit {
   }
 
   toggleTaskDone(): void {
+    // Template tasks cannot be marked as done - silently prevent
+    if (this.task().isTemplate) {
+      return;
+    }
+
     this.focusNext(true, true);
 
     if (this.task().isDone) {

@@ -5,6 +5,10 @@ import { TaskSharedActions } from '../task-shared.actions';
 import { PROJECT_FEATURE_NAME } from '../../../features/project/store/project.reducer';
 import { TAG_FEATURE_NAME } from '../../../features/tag/store/tag.reducer';
 import {
+  TASK_TEMPLATE_FEATURE_NAME,
+  taskTemplateAdapter,
+} from '../../../features/task-template/store/task-template.reducer';
+import {
   TASK_FEATURE_NAME,
   taskAdapter,
 } from '../../../features/tasks/store/task.reducer';
@@ -139,6 +143,28 @@ const handleAddTask = (
     updatedState = updateProject(updatedState, task.projectId, {
       [targetList]: addTaskToList(project[targetList], task.id, isAddToBottom),
     });
+  }
+  // Update template if task has projectId pointing to a template (templates act as projects)
+  else if (
+    task.projectId &&
+    state[TASK_TEMPLATE_FEATURE_NAME].entities[task.projectId] &&
+    !task.parentId
+  ) {
+    const template = state[TASK_TEMPLATE_FEATURE_NAME].entities[task.projectId];
+    const currentTaskIds = template?.taskIds || [];
+
+    updatedState = {
+      ...updatedState,
+      [TASK_TEMPLATE_FEATURE_NAME]: taskTemplateAdapter.updateOne(
+        {
+          id: task.projectId,
+          changes: {
+            taskIds: addTaskToList(currentTaskIds, task.id, isAddToBottom),
+          },
+        },
+        updatedState[TASK_TEMPLATE_FEATURE_NAME],
+      ),
+    };
   }
 
   // Update tags - only update tags that exist

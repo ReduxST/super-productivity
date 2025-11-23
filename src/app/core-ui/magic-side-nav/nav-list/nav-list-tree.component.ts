@@ -26,6 +26,7 @@ import {
   MenuTreeViewNode,
   MenuTreeViewProjectNode,
   MenuTreeViewTagNode,
+  MenuTreeViewTaskTemplateNode,
 } from '../../../features/menu-tree/store/menu-tree.model';
 import { MenuTreeService } from '../../../features/menu-tree/menu-tree.service';
 import { WorkContextType } from '../../../features/work-context/work-context.model';
@@ -100,6 +101,11 @@ export class NavListTreeComponent {
 
     if (data.k === MenuTreeKind.TAG) {
       this.itemClick.emit(this._toTagNavItem(data));
+      return;
+    }
+
+    if (data.k === MenuTreeKind.TASK_TEMPLATE) {
+      this.itemClick.emit(this._toTaskTemplateNavItem(data));
     }
   }
 
@@ -184,8 +190,16 @@ export class NavListTreeComponent {
         data: node,
       } satisfies TreeNode<MenuTreeViewNode>;
     }
+    if (node.k === MenuTreeKind.TAG) {
+      return {
+        id: `tag-${node.tag.id}`,
+        isFolder: false,
+        data: node,
+      } satisfies TreeNode<MenuTreeViewNode>;
+    }
+    // MenuTreeKind.TASK_TEMPLATE
     return {
-      id: `tag-${node.tag.id}`,
+      id: `task-template-${node.taskTemplate.id}`,
       isFolder: false,
       data: node,
     } satisfies TreeNode<MenuTreeViewNode>;
@@ -210,7 +224,10 @@ export class NavListTreeComponent {
         if (data.k === MenuTreeKind.PROJECT) {
           return data satisfies MenuTreeViewProjectNode;
         }
-        return data satisfies MenuTreeViewTagNode;
+        if (data.k === MenuTreeKind.TAG) {
+          return data satisfies MenuTreeViewTagNode;
+        }
+        return data satisfies MenuTreeViewTaskTemplateNode;
       })
       .filter((node): node is MenuTreeViewNode => node !== null);
   }
@@ -254,6 +271,21 @@ export class NavListTreeComponent {
       route: `/tag/${tag.id}/tasks`,
       workContext: tag,
       workContextType: WorkContextType.TAG,
+      defaultIcon: icon,
+    } as NavItem;
+  }
+
+  private _toTaskTemplateNavItem(node: MenuTreeViewTaskTemplateNode): NavItem {
+    const taskTemplate = node.taskTemplate;
+    const icon = taskTemplate.icon || 'article';
+    return {
+      type: 'workContext',
+      id: `task-template-${taskTemplate.id}`,
+      label: taskTemplate.title,
+      icon,
+      route: `/task-template/${taskTemplate.id}/tasks`,
+      workContext: taskTemplate,
+      workContextType: WorkContextType.TASK_TEMPLATE,
       defaultIcon: icon,
     } as NavItem;
   }

@@ -64,16 +64,22 @@ export class TaskUiEffects {
         }),
         tap(({ project, task, activeContextTaskIds }) => {
           const isTaskVisibleOnCurrentPage = activeContextTaskIds.includes(task.id);
+          const isTemplateTask = task.isTemplate === true;
 
           this._snackService.open({
             type: 'SUCCESS',
             translateParams: {
               taskTitle: truncate(task.title),
-              projectTitle: project ? truncate(project.title) : '',
+              // Use "templateTitle" for templates, "projectTitle" for projects
+              ...(isTemplateTask
+                ? { templateTitle: project ? truncate(project.title) : '' }
+                : { projectTitle: project ? truncate(project.title) : '' }),
             },
             msg:
               task.projectId && !isTaskVisibleOnCurrentPage
-                ? T.F.TASK.S.CREATED_FOR_PROJECT
+                ? isTemplateTask
+                  ? T.F.TASK.S.CREATED_FOR_TEMPLATE
+                  : T.F.TASK.S.CREATED_FOR_PROJECT
                 : T.F.TASK.S.TASK_CREATED,
             ico: 'add',
             ...(task.projectId && !isTaskVisibleOnCurrentPage

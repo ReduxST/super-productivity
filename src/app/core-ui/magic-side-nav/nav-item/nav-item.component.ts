@@ -116,6 +116,18 @@ export class NavItemComponent {
     initialValue: [],
   });
 
+  // Route prefix based on work context type
+  routePrefix = computed<string>(() => {
+    const contextType = this.type();
+    if (contextType === WorkContextType.TAG) {
+      return 'tag';
+    } else if (contextType === WorkContextType.TASK_TEMPLATE) {
+      return 'task-template';
+    } else {
+      return 'project';
+    }
+  });
+
   // Memoized computation for better performance
   nrOfOpenTasks = computed<number>(() => {
     const wc = this.workContext();

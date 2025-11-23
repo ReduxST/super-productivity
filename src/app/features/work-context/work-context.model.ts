@@ -58,6 +58,7 @@ export type WorkContextThemeCfg = Readonly<{
 export enum WorkContextType {
   PROJECT = 'PROJECT',
   TAG = 'TAG',
+  TASK_TEMPLATE = 'TASK_TEMPLATE',
 }
 
 export interface WorkContextCommon {

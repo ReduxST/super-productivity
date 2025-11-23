@@ -1,7 +1,10 @@
 import { createAction, props } from '@ngrx/store';
 import { MenuTreeKind, MenuTreeTreeNode } from './menu-tree.model';
 
-type MenuTreeItemKind = MenuTreeKind.PROJECT | MenuTreeKind.TAG;
+type MenuTreeItemKind =
+  | MenuTreeKind.PROJECT
+  | MenuTreeKind.TAG
+  | MenuTreeKind.TASK_TEMPLATE;
 
 export const updateProjectTree = createAction(
   '[MenuTree] Update Project Tree',
@@ -10,6 +13,11 @@ export const updateProjectTree = createAction(
 
 export const updateTagTree = createAction(
   '[MenuTree] Update Tag Tree',
+  props<{ tree: MenuTreeTreeNode[] }>(),
+);
+
+export const updateTaskTemplateTree = createAction(
+  '[MenuTree] Update Task Template Tree',
   props<{ tree: MenuTreeTreeNode[] }>(),
 );
 

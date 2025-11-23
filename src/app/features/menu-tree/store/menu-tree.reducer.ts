@@ -4,6 +4,7 @@ import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import {
   updateProjectTree,
   updateTagTree,
+  updateTaskTemplateTree,
   deleteFolder,
   updateFolder,
 } from './menu-tree.actions';
@@ -15,6 +16,7 @@ export const menuTreeFeatureKey = 'menuTree';
 export const menuTreeInitialState: MenuTreeState = {
   projectTree: [],
   tagTree: [],
+  taskTemplateTree: [],
 };
 
 const _sanitizeTree = (tree: unknown): MenuTreeTreeNode[] =>
@@ -62,7 +64,7 @@ const _updateFolderInTree = (
 const _deleteItemFromTree = (
   tree: MenuTreeTreeNode[],
   itemId: string,
-  itemKind: MenuTreeKind.PROJECT | MenuTreeKind.TAG,
+  itemKind: MenuTreeKind.PROJECT | MenuTreeKind.TAG | MenuTreeKind.TASK_TEMPLATE,
 ): MenuTreeTreeNode[] => {
   const _walk = (nodes: MenuTreeTreeNode[]): readonly [MenuTreeTreeNode[], boolean] => {
     let hasChanged = false;
@@ -104,7 +106,7 @@ const _deleteItemFromTree = (
 const _deleteItemsFromTree = (
   tree: MenuTreeTreeNode[],
   itemIds: string[],
-  itemKind: MenuTreeKind.PROJECT | MenuTreeKind.TAG,
+  itemKind: MenuTreeKind.PROJECT | MenuTreeKind.TAG | MenuTreeKind.TASK_TEMPLATE,
 ): MenuTreeTreeNode[] => {
   return itemIds.reduce((acc, id) => _deleteItemFromTree(acc, id, itemKind), tree);
 };
@@ -124,6 +126,7 @@ export const menuTreeReducer = createReducer(
     return {
       projectTree: _sanitizeTree(stored.projectTree),
       tagTree: _sanitizeTree(stored.tagTree),
+      taskTemplateTree: _sanitizeTree(stored.taskTemplateTree),
     } satisfies MenuTreeState;
   }),
   on(updateProjectTree, (state, { tree }) => ({
@@ -133,6 +136,10 @@ export const menuTreeReducer = createReducer(
   on(updateTagTree, (state, { tree }) => ({
     ...state,
     tagTree: tree,
+  })),
+  on(updateTaskTemplateTree, (state, { tree }) => ({
+    ...state,
+    taskTemplateTree: tree,
   })),
   on(deleteFolder, (state, { folderId, treeType }) => ({
     ...state,
@@ -144,6 +151,10 @@ export const menuTreeReducer = createReducer(
       treeType === MenuTreeKind.TAG
         ? _deleteFolderFromTree(state.tagTree, folderId)
         : state.tagTree,
+    taskTemplateTree:
+      treeType === MenuTreeKind.TASK_TEMPLATE
+        ? _deleteFolderFromTree(state.taskTemplateTree, folderId)
+        : state.taskTemplateTree,
   })),
   on(updateFolder, (state, { folderId, name, treeType }) => ({
     ...state,
@@ -155,6 +166,10 @@ export const menuTreeReducer = createReducer(
       treeType === MenuTreeKind.TAG
         ? _updateFolderInTree(state.tagTree, folderId, name)
         : state.tagTree,
+    taskTemplateTree:
+      treeType === MenuTreeKind.TASK_TEMPLATE
+        ? _updateFolderInTree(state.taskTemplateTree, folderId, name)
+        : state.taskTemplateTree,
   })),
   on(TaskSharedActions.deleteProject, (state, { project }) => ({
     ...state,
@@ -167,5 +182,13 @@ export const menuTreeReducer = createReducer(
   on(deleteTags, (state, { ids }) => ({
     ...state,
     tagTree: _deleteItemsFromTree(state.tagTree, ids, MenuTreeKind.TAG),
+  })),
+  on(TaskSharedActions.deleteTaskTemplate, (state, { taskTemplate }) => ({
+    ...state,
+    taskTemplateTree: _deleteItemFromTree(
+      state.taskTemplateTree,
+      taskTemplate.id,
+      MenuTreeKind.TASK_TEMPLATE,
+    ),
   })),
 );

@@ -12,6 +12,10 @@ import {
   selectProjectById,
   selectProjectFeatureState,
 } from '../../project/store/project.selectors';
+import {
+  selectTaskTemplateById,
+  selectTaskTemplateFeatureState,
+} from '../../task-template/store/task-template.selectors';
 import { selectNoteTodayOrder } from '../../note/store/note.reducer';
 import { TODAY_TAG } from '../../tag/tag.const';
 
@@ -43,8 +47,15 @@ export const selectActiveWorkContext = createSelector(
   selectActiveContextTypeAndId,
   selectProjectFeatureState,
   selectTagFeatureState,
+  selectTaskTemplateFeatureState,
   selectNoteTodayOrder,
-  ({ activeId, activeType }, projectState, tagState, todayOrder): WorkContext => {
+  (
+    { activeId, activeType },
+    projectState,
+    tagState,
+    taskTemplateState,
+    todayOrder,
+  ): WorkContext => {
     if (activeType === WorkContextType.TAG) {
       const tag = selectTagById.projector(tagState, { id: activeId });
       return {
@@ -55,7 +66,9 @@ export const selectActiveWorkContext = createSelector(
       };
     }
     if (activeType === WorkContextType.PROJECT) {
-      const project = selectProjectById.projector(projectState, { id: activeId });
+      const project = selectProjectById.projector(projectState, taskTemplateState, {
+        id: activeId,
+      });
       return {
         ...project,
         icon: null,
@@ -64,6 +77,19 @@ export const selectActiveWorkContext = createSelector(
         backlogTaskIds: project.backlogTaskIds || [],
         type: WorkContextType.PROJECT,
         routerLink: `project/${project.id}`,
+      };
+    }
+    if (activeType === WorkContextType.TASK_TEMPLATE) {
+      const taskTemplate = selectTaskTemplateById.projector(taskTemplateState, {
+        id: activeId,
+      });
+      return {
+        ...taskTemplate,
+        type: WorkContextType.TASK_TEMPLATE,
+        routerLink: `task-template/${taskTemplate.id}`,
+        noteIds: taskTemplate.noteIds || [],
+        isEnableBacklog: false,
+        backlogTaskIds: [],
       };
     }
     throw new Error(

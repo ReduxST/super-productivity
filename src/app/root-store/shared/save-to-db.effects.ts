@@ -41,6 +41,7 @@ import { loadAllData } from '../meta/load-all-data.action';
 import { selectTaskRepeatCfgFeatureState } from '../../features/task-repeat-cfg/store/task-repeat-cfg.selectors';
 import { Log } from '../../core/log';
 import { selectMenuTreeState } from '../../features/menu-tree/store/menu-tree.selectors';
+import { selectTaskTemplateFeatureState } from '../../features/task-template/store/task-template.selectors';
 
 const ALWAYS_IGNORED_ACTIONS = [loadAllData.type];
 
@@ -58,6 +59,7 @@ export class SaveToDbEffects {
 
   tag$ = this.createSaveEffect(selectTagFeatureState, 'tag');
   project$ = this.createSaveEffect(selectProjectFeatureState, 'project');
+  taskTemplate$ = this.createSaveEffect(selectTaskTemplateFeatureState, 'taskTemplate');
   menuTree$ = this.createSaveEffect(selectMenuTreeState, 'menuTree');
   globalCfg$ = this.createSaveEffect(selectConfigFeatureState, 'globalConfig');
   planner$ = this.createSaveEffect(selectPlannerState, 'planner');

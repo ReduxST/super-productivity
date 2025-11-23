@@ -4,6 +4,7 @@ import {
   TimeTrackingState,
 } from '../../features/time-tracking/time-tracking.model';
 import { ProjectState } from '../../features/project/project.model';
+import { TaskTemplateState } from '../../features/task-template/task-template.model';
 import { MenuTreeState } from '../../features/menu-tree/store/menu-tree.model';
 import { TaskState } from '../../features/tasks/task.model';
 import { createValidate } from 'typia';
@@ -41,6 +42,7 @@ const _validateTask = createValidate<TaskState>();
 const _validateTaskRepeatCfg = createValidate<TaskRepeatCfgState>();
 const _validateArchive = createValidate<ArchiveModel>();
 const _validateProject = createValidate<ProjectState>();
+const _validateTaskTemplate = createValidate<TaskTemplateState>();
 const _validateMenuTree = createValidate<MenuTreeState>();
 const _validateTag = createValidate<TagState>();
 const _validateSimpleCounter = createValidate<SimpleCounterState>();
@@ -89,6 +91,8 @@ export const appDataValidators: {
   archiveYoung: <R>(d: R | ArchiveModel) => validateArchiveModel(d),
   archiveOld: <R>(d: R | ArchiveModel) => validateArchiveModel(d),
   project: <R>(d: R | ProjectState) => _wrapValidate(_validateProject(d), d, true),
+  taskTemplate: <R>(d: R | TaskTemplateState) =>
+    _wrapValidate(_validateTaskTemplate(d), d, true),
   menuTree: <R>(d: R | MenuTreeState) => _wrapValidate(_validateMenuTree(d), d, false),
   tag: <R>(d: R | TagState) => _wrapValidate(_validateTag(d), d, true),
   simpleCounter: <R>(d: R | SimpleCounterState) =>

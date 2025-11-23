@@ -21,9 +21,11 @@ import { ImprovementState } from '../features/metric/improvement/improvement.mod
 import { ObstructionState } from '../features/metric/obstruction/obstruction.model';
 import { TaskState } from '../features/tasks/task.model';
 import { TagState } from '../features/tag/tag.model';
+import { TaskTemplateState } from '../features/task-template/task-template.model';
 import { SimpleCounterState } from '../features/simple-counter/simple-counter.model';
 import { TaskRepeatCfgState } from '../features/task-repeat-cfg/task-repeat-cfg.model';
 import { initialProjectState } from '../features/project/store/project.reducer';
+import { initialTaskTemplateState } from '../features/task-template/store/task-template.reducer';
 import { DEFAULT_GLOBAL_CONFIG } from '../features/config/default-global-config.const';
 import { initialNoteState } from '../features/note/store/note.reducer';
 import { issueProviderInitialState } from '../features/issue/store/issue-provider.reducer';
@@ -69,6 +71,7 @@ export const CROSS_MODEL_VERSION = 4.3 as const;
 
 export type PfapiAllModelCfg = {
   project: ModelCfg<ProjectState>;
+  taskTemplate: ModelCfg<TaskTemplateState>;
   menuTree: ModelCfg<MenuTreeState>;
   globalConfig: ModelCfg<GlobalConfigState>;
   planner: ModelCfg<PlannerState>;
@@ -116,6 +119,12 @@ export const PFAPI_MODEL_CFGS: PfapiAllModelCfg = {
     defaultData: initialProjectState,
     isMainFileModel: true,
     validate: appDataValidators.project,
+    repair: fixEntityStateConsistency,
+  },
+  taskTemplate: {
+    defaultData: initialTaskTemplateState,
+    isMainFileModel: true,
+    validate: appDataValidators.taskTemplate,
     repair: fixEntityStateConsistency,
   },
   tag: {

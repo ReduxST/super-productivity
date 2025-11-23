@@ -4,6 +4,7 @@ import { Task, TaskWithSubTasks } from '../../features/tasks/task.model';
 import { IssueDataReduced } from '../../features/issue/issue.model';
 import { WorkContextType } from '../../features/work-context/work-context.model';
 import { Project } from '../../features/project/project.model';
+import { TaskTemplate } from '../../features/task-template/task-template.model';
 import { BatchOperation } from '@super-productivity/plugin-api';
 
 /**
@@ -91,6 +92,12 @@ export const TaskSharedActions = createActionGroup({
 
     deleteProject: props<{
       project: Project;
+      allTaskIds: string[];
+    }>(),
+
+    // Task Template Management
+    deleteTaskTemplate: props<{
+      taskTemplate: TaskTemplate;
       allTaskIds: string[];
     }>(),
 

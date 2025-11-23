@@ -112,6 +112,18 @@
                 (clicked)="onChildClick(node)"
               ></nav-item>
             }
+            @case (MenuTreeKind.TASK_TEMPLATE) {
+              <nav-item
+                [workContext]="node.data.taskTemplate"
+                [type]="WorkContextType.TASK_TEMPLATE"
+                [defaultIcon]="node.data.taskTemplate.icon || 'article'"
+                [activeWorkContextId]="activeWorkContextId() || ''"
+                [variant]="'nav'"
+                [showLabels]="showLabels()"
+                [attr.data-task-template-id]="node.data.taskTemplate.id"
+                (clicked)="onChildClick(node)"
+              ></nav-item>
+            }
           }
         </div>
       </ng-template>
@@ -147,7 +159,9 @@
               ? data.node.data.name
               : data.node.data?.k === MenuTreeKind.PROJECT
                 ? data.node.data.project.title
-                : data.node.data?.tag.title
+                : data.node.data?.k === MenuTreeKind.TAG
+                  ? data.node.data?.tag.title
+                  : data.node.data?.taskTemplate.title
           }}</span>
         </div>
       </ng-template>

@@ -17,6 +17,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { first } from 'rxjs/operators';
 import { ProjectService } from '../../../project/project.service';
 import { TagService } from '../../../tag/tag.service';
+import { TaskTemplateService } from '../../../task-template/task-template.service';
 import { MatDialog } from '@angular/material/dialog';
 import { DialogScheduleTaskComponent } from '../../../planner/dialog-schedule-task/dialog-schedule-task.component';
 import { AddTaskBarStateService } from '../add-task-bar-state.service';
@@ -51,6 +52,7 @@ export class AddTaskBarActionsComponent {
   private _destroyRef = inject(DestroyRef);
   private _projectService = inject(ProjectService);
   private _tagService = inject(TagService);
+  private _taskTemplateService = inject(TaskTemplateService);
   private _matDialog = inject(MatDialog);
   private _parserService = inject(AddTaskBarParserService);
   private _locale = inject(LOCALE_ID);
@@ -77,8 +79,25 @@ export class AddTaskBarActionsComponent {
   hasNewTags = computed(() => this.state().newTagTitles.length > 0);
   isAutoDetected = computed(() => this.stateService.isAutoDetected());
 
-  // Signals for projects and tags (sorted for consistency)
-  allProjects = this._projectService.listSortedForUI;
+  // Signals for projects, templates, and tags (sorted for consistency)
+  // Combine projects and templates into a single list for the dropdown
+  allProjects = computed(() => {
+    const projects = this._projectService.listSortedForUI();
+    const templates = this._taskTemplateService.listSortedForUI();
+    // Convert templates to pseudo-projects for UI display
+    const templateProjects = templates.map((t) => ({
+      ...t,
+      // Templates don't have these project-specific properties, but we need them for the interface
+      backlogTaskIds: [],
+      noteIds: t.noteIds || [],
+      advancedCfg: t.advancedCfg || {},
+      isArchived: false,
+      isHiddenFromMenu: t.isHiddenFromMenu || false,
+      isEnableBacklog: false,
+    }));
+    return [...projects, ...templateProjects];
+  });
+
   selectedProject = computed(() =>
     this.allProjects().find((p) => p.id === this.state().projectId),
   );

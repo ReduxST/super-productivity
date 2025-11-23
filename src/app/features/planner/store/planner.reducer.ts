@@ -153,6 +153,11 @@ export const plannerReducer = createReducer(
   }),
 
   on(PlannerActions.planTaskForDay, (state, { task, day, isAddToTop }) => {
+    // Skip template tasks - they will be instantiated as real tasks by the effect
+    if (task.isTemplate === true) {
+      return state;
+    }
+
     const daysCopy = { ...state.days };
     // filter out from other days (including the target day to handle reordering)
     Object.keys(daysCopy).forEach((dayI) => {

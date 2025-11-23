@@ -75,12 +75,12 @@ export const taskReducer = createReducer<TaskState>(
   on(loadAllData, (state, { appDataComplete }) =>
     appDataComplete.task
       ? {
-          ...appDataComplete.task,
-          currentTaskId: null,
-          selectedTaskId: null,
-          lastCurrentTaskId: appDataComplete.task.currentTaskId,
-          isDataLoaded: true,
-        }
+        ...appDataComplete.task,
+        currentTaskId: null,
+        selectedTaskId: null,
+        lastCurrentTaskId: appDataComplete.task.currentTaskId,
+        isDataLoaded: true,
+      }
       : state,
   ),
 
@@ -397,11 +397,11 @@ export const taskReducer = createReducer<TaskState>(
         ...task,
         // update timeSpent if first sub task and non present
         ...(parentTask.subTaskIds.length === 0 &&
-        Object.keys(task.timeSpentOnDay).length === 0
+          Object.keys(task.timeSpentOnDay).length === 0
           ? {
-              timeSpentOnDay: parentTask.timeSpentOnDay,
-              timeSpent: calcTotalTimeSpent(parentTask.timeSpentOnDay),
-            }
+            timeSpentOnDay: parentTask.timeSpentOnDay,
+            timeSpent: calcTotalTimeSpent(parentTask.timeSpentOnDay),
+          }
           : {}),
         // update timeEstimate if first sub task and non present
         ...(parentTask.subTaskIds.length === 0 && !task.timeEstimate
@@ -527,9 +527,9 @@ export const taskReducer = createReducer<TaskState>(
     const updatedAttachments = attachments.map((attachment) =>
       attachment.id === taskAttachment.id
         ? {
-            ...attachment,
-            ...taskAttachment.changes,
-          }
+          ...attachment,
+          ...taskAttachment.changes,
+        }
         : attachment,
     );
 
@@ -562,6 +562,9 @@ export const taskReducer = createReducer<TaskState>(
   // --------------
   // NOTE: transferTask is now handled in planner-shared.reducer.ts
   on(PlannerActions.moveBeforeTask, (state, { toTaskId, fromTask }) => {
+    if (fromTask.isTemplate) {
+      return state;
+    }
     const targetTask = state.entities[toTaskId] as Task;
     if (!targetTask) {
       return state;
@@ -580,6 +583,10 @@ export const taskReducer = createReducer<TaskState>(
   }),
 
   on(PlannerActions.planTaskForDay, (state, { task, day }) => {
+    // Skip template tasks - they will be instantiated as real tasks by the effect
+    if (task.isTemplate === true) {
+      return state;
+    }
     return taskAdapter.updateOne(
       {
         id: task.id,
@@ -623,8 +630,8 @@ export const taskReducer = createReducer<TaskState>(
           ...(isLeaveDueTime
             ? {}
             : {
-                dueWithTime: undefined,
-              }),
+              dueWithTime: undefined,
+            }),
         },
       },
       state,

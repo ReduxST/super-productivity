@@ -30,6 +30,7 @@ import { TaskService } from '../task.service';
 import { WorkContextService } from '../../work-context/work-context.service';
 import { WorkContextType } from '../../work-context/work-context.model';
 import { ProjectService } from '../../project/project.service';
+import { Project } from '../../project/project.model';
 import { TagService } from '../../tag/tag.service';
 import { GlobalConfigService } from '../../config/global-config.service';
 import { AddTaskBarIssueSearchService } from './add-task-bar-issue-search.service';
@@ -173,17 +174,40 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
     map(([projects, workContext, miscConfig]) => {
       // Priority order:
       // 1. If current work context is a project → use that project
-      // 2. If misc.defaultProjectId is configured → use that project
-      // 3. Otherwise → fall back to INBOX_PROJECT
-      const defaultProject =
-        (workContext?.type === WorkContextType.PROJECT
-          ? projects.find((p) => p.id === workContext.id)
-          : null) ||
-        (miscConfig.defaultProjectId
-          ? projects.find((p) => p.id === miscConfig.defaultProjectId)
-          : null) ||
-        projects.find((p) => p.id === 'INBOX_PROJECT');
-      return defaultProject;
+      // 2. If current work context is a template → treat it as a project (templates act as projects)
+      // 3. If misc.defaultProjectId is configured → use that project
+      // 4. Otherwise → fall back to INBOX_PROJECT
+
+      if (
+        workContext?.type === WorkContextType.PROJECT ||
+        workContext?.type === WorkContextType.TASK_TEMPLATE
+      ) {
+        // Templates act as projects - use the context ID as projectId
+        // For templates, we create a minimal pseudo-project that satisfies the type
+        const found = projects.find((p) => p.id === workContext.id);
+        if (found) {
+          return found;
+        }
+        // Template - create pseudo-project with all required fields
+        return {
+          id: workContext.id,
+          title: workContext.title,
+          icon: workContext.icon,
+          taskIds: workContext.taskIds || [],
+          backlogTaskIds: [],
+          noteIds: [],
+          advancedCfg: {} as any,
+          theme: {} as any,
+          created: Date.now(),
+        } as Project;
+      } else if (miscConfig.defaultProjectId) {
+        return (
+          projects.find((p) => p.id === miscConfig.defaultProjectId) ||
+          projects.find((p) => p.id === 'INBOX_PROJECT')
+        );
+      } else {
+        return projects.find((p) => p.id === 'INBOX_PROJECT');
+      }
     }),
   );
 
@@ -433,6 +457,15 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       // needs to be 0
       timeEstimate: state.estimate || 0,
     };
+
+    // Set isTemplate flag if we're in a template context
+    // Note: projectId is already set to the template ID via defaultProject$
+    const { activeType } = await this._workContextService.activeWorkContextTypeAndId$
+      .pipe(first())
+      .toPromise();
+    if (activeType === WorkContextType.TASK_TEMPLATE) {
+      taskData.isTemplate = true;
+    }
 
     if (state.spent) {
       taskData.timeSpentOnDay = state.spent;

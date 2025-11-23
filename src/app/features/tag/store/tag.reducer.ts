@@ -71,12 +71,12 @@ export const selectTagsByIds = createSelector(
     props.isAllowNull
       ? (props.ids.map((id) => state.entities[id]).filter((tag) => !!tag) as Tag[])
       : props.ids.map((id) => {
-          const tag = state.entities[id];
-          if (!tag) {
-            throw new Error('No tag ' + id);
-          }
-          return tag;
-        }),
+        const tag = state.entities[id];
+        if (!tag) {
+          throw new Error('No tag ' + id);
+        }
+        return tag;
+      }),
 );
 
 // export const selectTodayTag = createSelector(
@@ -154,6 +154,9 @@ export const tagReducer = createReducer<TagState>(
   }),
 
   on(PlannerActions.moveBeforeTask, (state, { fromTask, toTaskId }) => {
+    if (fromTask.isTemplate) {
+      return state;
+    }
     const todayTag = state.entities[TODAY_TAG.id] as Tag;
     if (todayTag.taskIds.includes(toTaskId)) {
       const taskIds = todayTag.taskIds.filter((id) => id !== fromTask.id);
@@ -223,18 +226,18 @@ export const tagReducer = createReducer<TagState>(
     (state: TagState, { taskId, workContextId, workContextType, doneTaskIds }) =>
       workContextType === WORK_CONTEXT_TYPE
         ? tagAdapter.updateOne(
-            {
-              id: workContextId,
-              changes: {
-                taskIds: arrayMoveLeftUntil(
-                  (state.entities[workContextId] as Tag).taskIds,
-                  taskId,
-                  (id) => !doneTaskIds.includes(id),
-                ),
-              },
+          {
+            id: workContextId,
+            changes: {
+              taskIds: arrayMoveLeftUntil(
+                (state.entities[workContextId] as Tag).taskIds,
+                taskId,
+                (id) => !doneTaskIds.includes(id),
+              ),
             },
-            state,
-          )
+          },
+          state,
+        )
         : state,
   ),
 
@@ -243,52 +246,52 @@ export const tagReducer = createReducer<TagState>(
     (state: TagState, { taskId, workContextId, workContextType, doneTaskIds }) =>
       workContextType === WORK_CONTEXT_TYPE
         ? tagAdapter.updateOne(
-            {
-              id: workContextId,
-              changes: {
-                taskIds: arrayMoveRightUntil(
-                  (state.entities[workContextId] as Tag).taskIds,
-                  taskId,
-                  (id) => !doneTaskIds.includes(id),
-                ),
-              },
+          {
+            id: workContextId,
+            changes: {
+              taskIds: arrayMoveRightUntil(
+                (state.entities[workContextId] as Tag).taskIds,
+                taskId,
+                (id) => !doneTaskIds.includes(id),
+              ),
             },
-            state,
-          )
+          },
+          state,
+        )
         : state,
   ),
 
   on(moveTaskToTopInTodayList, (state, { taskId, workContextType, workContextId }) => {
     return workContextType === WORK_CONTEXT_TYPE
       ? tagAdapter.updateOne(
-          {
-            id: workContextId,
-            changes: {
-              taskIds: arrayMoveToStart(
-                (state.entities[workContextId] as Tag).taskIds,
-                taskId,
-              ),
-            },
+        {
+          id: workContextId,
+          changes: {
+            taskIds: arrayMoveToStart(
+              (state.entities[workContextId] as Tag).taskIds,
+              taskId,
+            ),
           },
-          state,
-        )
+        },
+        state,
+      )
       : state;
   }),
 
   on(moveTaskToBottomInTodayList, (state, { taskId, workContextType, workContextId }) => {
     return workContextType === WORK_CONTEXT_TYPE
       ? tagAdapter.updateOne(
-          {
-            id: workContextId,
-            changes: {
-              taskIds: arrayMoveToEnd(
-                (state.entities[workContextId] as Tag).taskIds,
-                taskId,
-              ),
-            },
+        {
+          id: workContextId,
+          changes: {
+            taskIds: arrayMoveToEnd(
+              (state.entities[workContextId] as Tag).taskIds,
+              taskId,
+            ),
           },
-          state,
-        )
+        },
+        state,
+      )
       : state;
   }),
 

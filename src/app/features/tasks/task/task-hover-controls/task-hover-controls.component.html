@@ -51,7 +51,7 @@
     <mat-icon svgIcon="remove_today"></mat-icon>
   </button>
 }
-@if (!task().isDone) {
+@if (!task().isDone && !task().isTemplate) {
   <button
     (click)="parent.toggleTaskDone()"
     title="{{ T.F.TASK.CMP.TOGGLE_DONE | translate }} {{
